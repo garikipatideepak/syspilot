@@ -2,9 +2,27 @@
 
 **Local, read-only Windows PC diagnostics and troubleshooting dashboard.**
 
-**Status:** `v0.6.0` (Phases 1–6 completed across 7 dashboard tabs)
+[![Tests](https://github.com/garikipatideepak/syspilot/actions/workflows/tests.yml/badge.svg)](https://github.com/garikipatideepak/syspilot/actions/workflows/tests.yml)
+![Version](https://img.shields.io/badge/version-v0.6.0-blue)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey)
+![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 SysPilot runs completely locally on `127.0.0.1` using **FastAPI**, **psutil**, Python's standard library (`sqlite3`, `winreg`, `socket`, `struct`, `subprocess` with `shell=False`), and plain **HTML/CSS/JavaScript**. No Node.js, no cloud APIs, and no external AI models are required.
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Official Documentation |
+|---|---|---|
+| Language | Python 3.12+ (`sqlite3`, `winreg`, `socket`, `struct`, `concurrent.futures`, `venv`) | https://docs.python.org/3/ |
+| API Framework | FastAPI (`0.168.3`) | https://fastapi.tiangolo.com/ |
+| ASGI Server | Uvicorn (`0.58.0`) | https://www.uvicorn.org/ |
+| System Metrics | psutil (`7.2.2`) | https://psutil.readthedocs.io/ |
+| Local History | SQLite (Python stdlib `sqlite3`) | https://www.sqlite.org/docs.html |
+| Frontend | Plain HTML5, CSS3, and JavaScript (no build step, no Node.js) | https://developer.mozilla.org/en-US/docs/Web |
+| Testing | pytest (`9.2.0`) & HTTPX (`0.29.0`) | https://docs.pytest.org/ / https://www.python-httpx.org/ |
 
 ---
 
@@ -127,6 +145,8 @@ syspilot/
 - Direct DNS server comparison queries use UDP port 53 (no TCP/DoH fallback).
 - Rolling CPU spike/sustained streaks and disk I/O throughput baselines live in memory and reset on server restart (SQLite history persists locally in `data/syspilot.db`).
 
-## License
+## Documentation & License
 
-MIT License — see [LICENSE](LICENSE).
+- [CHANGELOG.md](CHANGELOG.md) — Release history (`v0.6.0`)
+- [SECURITY.md](SECURITY.md) — Responsible vulnerability reporting and security model
+- [LICENSE](LICENSE) — MIT License
