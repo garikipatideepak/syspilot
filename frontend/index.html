@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SysPilot — System Monitor</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div id="status-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 12 7 12 10 5 14 19 17 12 21 12"></polyline>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1>SysPilot</h1>
+          <p id="system-subtitle" class="subtitle">Local Windows Diagnostics</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span class="chip chip-readonly" title="All Phase 1 API endpoints are strictly read-only GET requests">
+          Read-only
+        </span>
+        <span id="stream-chip" class="chip chip-live">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="stream-label">Live · 3s</span>
+        </span>
+        <span id="last-updated" class="meta-time">Waiting for data…</span>
+        <div class="btn-group">
+          <button id="toggle-auto" type="button" class="btn btn-secondary">
+            Pause
+          </button>
+          <button id="btn-refresh" type="button" class="btn btn-primary">
+            Refresh
+          </button>
+        </div>
+      </div>
+    </div>
+    <nav class="tabbar" aria-label="SysPilot sections">
+      <div class="tabbar-inner" role="tablist" aria-label="Diagnostic views">
+        <button id="tab-overview" type="button" role="tab" class="tab-btn" aria-selected="true" aria-controls="panel-overview" tabindex="0">Overview</button>
+        <button id="tab-processes" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-processes" tabindex="-1">Process Intelligence</button>
+        <button id="tab-storage" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-storage" tabindex="-1">Storage Intelligence</button>
+        <button id="tab-network" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-network" tabindex="-1">Network Intelligence</button>
+        <button id="tab-health" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-health" tabindex="-1">System Health</button>
+        <button id="tab-performance" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-performance" tabindex="-1">Performance Intelligence</button>
+        <button id="tab-assistant" type="button" role="tab" class="tab-btn" aria-selected="false" aria-controls="panel-assistant" tabindex="-1">AI PC Assistant</button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <div id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" class="panel-stack">
+    <div id="error-banner" class="alert-banner" role="alert" hidden>
+      <div class="alert-copy">
+        <strong class="alert-title">Diagnostic read error</strong>
+        <span id="error-message">Unable to read system metrics.</span>
+      </div>
+      <button id="btn-retry" type="button" class="btn btn-secondary btn-sm">Retry</button>
+    </div>
+
+    <section aria-labelledby="telemetry-heading" class="section">
+      <h2 id="telemetry-heading" class="sr-only">Live CPU and Memory Telemetry</h2>
+      <div class="hero-grid">
+        <article class="card telemetry-card">
+          <div class="telemetry-head">
+            <div>
+              <p class="eyebrow">Processor</p>
+              <div class="metric-line">
+                <span id="cpu-value" class="hero-number">—</span>
+                <span id="cpu-badge" class="badge badge-neutral">Loading</span>
+              </div>
+            </div>
+            <p id="cpu-meta" class="meta-mono text-right">—</p>
+          </div>
+          <div class="spark-wrap">
+            <svg id="cpu-spark" class="sparkline spark-cpu" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="CPU usage trend from recent live samples">
+              <line class="spark-grid" x1="0" y1="14" x2="240" y2="14"></line>
+              <line class="spark-grid" x1="0" y1="28" x2="240" y2="28"></line>
+              <line class="spark-grid" x1="0" y1="42" x2="240" y2="42"></line>
+              <polygon id="cpu-spark-area" class="spark-area" points=""></polygon>
+              <polyline id="cpu-spark-line" class="spark-line" points=""></polyline>
+            </svg>
+            <div class="spark-caption">
+              <span id="cpu-trend-label">Collecting live samples…</span>
+              <span id="cpu-range" class="meta-mono">0–100%</span>
+            </div>
+          </div>
+          <progress id="cpu-bar" class="meter" value="0" max="100" aria-label="CPU usage percentage"></progress>
+        </article>
+
+        <article class="card telemetry-card">
+          <div class="telemetry-head">
+            <div>
+              <p class="eyebrow">Memory (RAM)</p>
+              <div class="metric-line">
+                <span id="mem-value" class="hero-number">—</span>
+                <span id="mem-badge" class="badge badge-neutral">Loading</span>
+              </div>
+            </div>
+            <p id="mem-meta" class="meta-mono text-right">—</p>
+          </div>
+          <div class="spark-wrap">
+            <svg id="mem-spark" class="sparkline spark-mem" viewBox="0 0 240 56" preserveAspectRatio="none" role="img" aria-label="Memory usage trend from recent live samples">
+              <line class="spark-grid" x1="0" y1="14" x2="240" y2="14"></line>
+              <line class="spark-grid" x1="0" y1="28" x2="240" y2="28"></line>
+              <line class="spark-grid" x1="0" y1="42" x2="240" y2="42"></line>
+              <polygon id="mem-spark-area" class="spark-area" points=""></polygon>
+              <polyline id="mem-spark-line" class="spark-line" points=""></polyline>
+            </svg>
+            <div class="spark-caption">
+              <span id="mem-trend-label">Collecting live samples…</span>
+              <span id="mem-range" class="meta-mono">0–100%</span>
+            </div>
+          </div>
+          <progress id="mem-bar" class="meter" value="0" max="100" aria-label="Memory usage percentage"></progress>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="secondary-heading" class="section">
+      <h2 id="secondary-heading" class="sr-only">Swap and Battery Summary</h2>
+      <div class="compact-grid">
+        <article class="card compact-card">
+          <div class="card-head tight">
+            <span class="eyebrow">Swap / Pagefile</span>
+            <span id="swap-badge" class="badge badge-neutral">Loading</span>
+          </div>
+          <div class="compact-metric">
+            <span id="swap-value" class="compact-number">—</span>
+            <span id="swap-meta" class="meta-mono">—</span>
+          </div>
+          <progress id="swap-bar" class="meter" value="0" max="100" aria-label="Swap usage percentage"></progress>
+        </article>
+
+        <article class="card compact-card">
+          <div class="card-head tight">
+            <span class="eyebrow">Battery</span>
+            <span id="bat-badge" class="badge badge-neutral">Loading</span>
+          </div>
+          <div class="compact-metric">
+            <span id="bat-value" class="compact-number">—</span>
+            <span id="bat-meta" class="meta-mono">—</span>
+          </div>
+          <progress id="bat-bar" class="meter" value="0" max="100" aria-label="Battery charge percentage"></progress>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="cores-heading" class="card section">
+      <div class="card-head">
+        <div>
+          <h2 id="cores-heading">Logical Core Activity</h2>
+          <p class="section-sub">Real-time utilization per hardware thread</p>
+        </div>
+        <span id="cores-summary" class="meta-mono">—</span>
+      </div>
+      <div id="cores-grid" class="cores-grid" role="status">
+        <div class="skeleton skeleton-bar"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="disks-heading" class="card section">
+      <div class="card-head">
+        <div>
+          <h2 id="disks-heading">Storage Volumes</h2>
+          <p class="section-sub">Fixed disk partitions reported by the OS</p>
+        </div>
+        <span id="disks-count" class="meta-mono">—</span>
+      </div>
+      <div id="disks-list" class="disks-grid" role="status">
+        <div class="skeleton skeleton-block"></div>
+      </div>
+    </section>
+
+    <div class="split-grid section">
+      <section aria-labelledby="hardware-heading" class="card">
+        <div class="card-head">
+          <h2 id="hardware-heading">Hardware &amp; OS</h2>
+          <span id="hw-source" class="badge badge-neutral">—</span>
+        </div>
+        <dl id="hardware-dl" class="detail-list">
+          <div class="detail-row"><dt>Status</dt><dd>Loading…</dd></div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="battery-heading" class="card">
+        <div class="card-head">
+          <h2 id="battery-heading">Battery Health</h2>
+          <span id="bat-source" class="badge badge-neutral">—</span>
+        </div>
+        <dl id="battery-dl" class="detail-list">
+          <div class="detail-row"><dt>Status</dt><dd>Loading…</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section aria-labelledby="processes-heading" class="card section">
+      <div class="card-head wrap">
+        <div>
+          <h2 id="processes-heading">Running Processes</h2>
+          <p id="proc-summary" class="section-sub">Loading process list…</p>
+        </div>
+        <div class="toolbar">
+          <div class="field">
+            <label for="proc-filter">Filter</label>
+            <input id="proc-filter" type="search" placeholder="Name or PID" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="proc-sort">Sort by</label>
+            <select id="proc-sort">
+              <option value="memory">Memory</option>
+              <option value="cpu">CPU</option>
+              <option value="name">Name</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="proc-limit">Rows</label>
+            <select id="proc-limit">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col" class="num">PID</th>
+              <th id="th-name" scope="col" aria-sort="none">
+                <button type="button" class="sort-btn" data-sort="name">Process <span class="sort-ind" aria-hidden="true"></span></button>
+              </th>
+              <th scope="col">Status</th>
+              <th id="th-cpu" scope="col" class="num" aria-sort="none">
+                <button type="button" class="sort-btn sort-btn-num" data-sort="cpu">CPU % <span class="sort-ind" aria-hidden="true"></span></button>
+              </th>
+              <th id="th-memory" scope="col" class="num" aria-sort="descending">
+                <button type="button" class="sort-btn sort-btn-num" data-sort="memory">RAM (MB) <span class="sort-ind" aria-hidden="true"></span></button>
+              </th>
+              <th scope="col" class="num">RAM Share</th>
+            </tr>
+          </thead>
+          <tbody id="proc-tbody">
+            <tr><td colspan="6" class="empty-cell">Loading processes…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="footnote">
+        Command lines, environment variables, and usernames are omitted for privacy. Per-process CPU% sums across logical cores (e.g., up to 800% on 8 threads) and initializes after the first sample.
+      </p>
+    </section>
+    </div>
+
+    <div id="panel-processes" role="tabpanel" aria-labelledby="tab-processes" class="panel-stack" hidden>
+      <div id="pi-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">Process intelligence error</strong>
+          <span id="pi-error-msg"></span>
+        </div>
+      </div>
+
+      <section aria-labelledby="pi-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="pi-heading">Resource Threshold Alerts</h2>
+            <p id="pi-thresholds" class="section-sub">Loading thresholds…</p>
+          </div>
+          <div class="toolbar">
+            <span id="pi-meta" class="meta-mono">—</span>
+            <div class="field">
+              <label for="pi-sort">Rank top 10 by</label>
+              <select id="pi-sort">
+                <option value="memory">Memory</option>
+                <option value="cpu">CPU</option>
+              </select>
+            </div>
+            <button id="pi-refresh" type="button" class="btn btn-primary">Refresh</button>
+          </div>
+        </div>
+        <div id="pi-flagged-list" class="flagged-list">
+          <p class="section-sub">Checking active processes…</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="pi-top-heading" class="card section">
+        <div class="card-head">
+          <div>
+            <h2 id="pi-top-heading">Top 10 Resource Consumers</h2>
+            <p class="section-sub">Read-only diagnostics — no processes are modified or terminated.</p>
+          </div>
+        </div>
+        <div class="table-wrap table-wrap-auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" class="num">PID</th>
+                <th scope="col">Process</th>
+                <th scope="col" class="num">CPU %</th>
+                <th scope="col" class="num">Norm. CPU</th>
+                <th scope="col" class="num">RAM (MB / %)</th>
+                <th scope="col">Assessment</th>
+                <th scope="col" class="num">History</th>
+              </tr>
+            </thead>
+            <tbody id="pi-top-tbody">
+              <tr><td colspan="7" class="empty-cell">Open this tab to load top resource consumers.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="hist-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="hist-heading">Tracked Process History (SQLite)</h2>
+            <p id="hist-summary" class="section-sub">Track processes above to record local CPU and memory history (max 1 write per 10s, 24h retention).</p>
+          </div>
+          <div class="toolbar">
+            <div class="field">
+              <label for="hist-process">Filter history</label>
+              <select id="hist-process">
+                <option value="">All tracked processes</option>
+              </select>
+            </div>
+            <button id="hist-record" type="button" class="btn btn-secondary">Record sample</button>
+            <button id="hist-clear" type="button" class="btn btn-secondary">Clear history</button>
+            <span id="hist-clear-confirm" class="confirm-inline" hidden>
+              <span class="meta-mono">Delete saved samples?</span>
+              <button id="hist-clear-yes" type="button" class="btn btn-danger btn-sm">Confirm</button>
+              <button id="hist-clear-cancel" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="trend-card">
+          <svg id="hist-chart" class="trend-svg" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Historical CPU and memory trend chart for tracked processes">
+            <line class="spark-grid" x1="0" y1="30" x2="560" y2="30"></line>
+            <line class="spark-grid" x1="0" y1="60" x2="560" y2="60"></line>
+            <line class="spark-grid" x1="0" y1="90" x2="560" y2="90"></line>
+            <polyline id="hist-cpu-line" class="trend-line trend-cpu" points=""></polyline>
+            <polyline id="hist-mem-line" class="trend-line trend-mem" points=""></polyline>
+          </svg>
+          <div class="trend-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-cpu" aria-hidden="true"></span>CPU %</span>
+            <span class="legend-item"><span class="legend-swatch swatch-mem" aria-hidden="true"></span>RAM (MB)</span>
+            <span id="hist-scale" class="meta-mono">—</span>
+            <span id="hist-samples-count" class="meta-mono">0 samples</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="panel-storage" role="tabpanel" aria-labelledby="tab-storage" class="panel-stack" hidden>
+      <div id="st-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">Storage scan error</strong>
+          <span id="st-error-msg"></span>
+        </div>
+      </div>
+
+      <section aria-labelledby="st-heading" class="card section">
+        <div class="card-head">
+          <div>
+            <h2 id="st-heading">Storage Intelligence</h2>
+            <p class="section-sub">Read-only analyzer. Choose a folder to inspect — nothing is deleted, moved, or modified. Protected system folders, symlinks, and junctions are skipped.</p>
+          </div>
+        </div>
+
+        <div class="storage-controls">
+          <div>
+            <span class="eyebrow">Quick-pick folders</span>
+            <div id="st-presets" class="preset-row">
+              <span class="section-sub">Loading presets…</span>
+            </div>
+          </div>
+
+          <div class="storage-path-row">
+            <div class="field field-grow">
+              <label for="st-path">Or enter a custom directory path</label>
+              <input id="st-path" type="text" placeholder="e.g. D:\Projects" autocomplete="off">
+            </div>
+            <button id="st-start" type="button" class="btn btn-primary">Start scan</button>
+            <button id="st-cancel" type="button" class="btn btn-secondary" hidden>Cancel scan</button>
+          </div>
+          <p id="st-target-hint" class="meta-mono">Select a preset or enter a folder path.</p>
+        </div>
+      </section>
+
+      <section id="st-progress-card" class="card section" aria-labelledby="st-prog-heading" hidden>
+        <div class="card-head">
+          <div>
+            <h2 id="st-prog-heading">Scan Progress</h2>
+            <p id="st-target-label" class="section-sub">—</p>
+          </div>
+          <span id="st-status-badge" class="badge badge-neutral">—</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="eyebrow">Files</span><strong id="st-prog-files" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Folders</span><strong id="st-prog-folders" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Total Size</span><strong id="st-prog-size" class="stat-num">0 B</strong></div>
+          <div class="stat-box"><span class="eyebrow">Skipped Errors</span><strong id="st-prog-errors" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Skipped Links</span><strong id="st-prog-links" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Elapsed</span><strong id="st-prog-time" class="stat-num">0.00s</strong></div>
+        </div>
+      </section>
+
+      <div id="st-results" class="panel-stack" hidden>
+        <div class="split-grid section">
+          <section aria-labelledby="st-cat-heading" class="card">
+            <div class="card-head">
+              <h2 id="st-cat-heading">Category Breakdown</h2>
+            </div>
+            <div id="st-categories" class="cat-list"></div>
+          </section>
+
+          <section aria-labelledby="st-folders-heading" class="card">
+            <div class="card-head">
+              <h2 id="st-folders-heading">Largest Folders</h2>
+              <span class="meta-mono">Top 15</span>
+            </div>
+            <div class="table-wrap table-wrap-sm">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Relative Path</th>
+                    <th scope="col" class="num">Files</th>
+                    <th scope="col" class="num">Size</th>
+                    <th scope="col" class="num">%</th>
+                  </tr>
+                </thead>
+                <tbody id="st-folders-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section aria-labelledby="st-files-heading" class="card section">
+          <div class="card-head">
+            <h2 id="st-files-heading">Largest 20 Files</h2>
+            <span class="meta-mono">Paths shown relative to scanned root</span>
+          </div>
+          <div class="table-wrap table-wrap-sm">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Relative Path</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="num">Size</th>
+                  <th scope="col" class="num">%</th>
+                </tr>
+              </thead>
+              <tbody id="st-files-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="st-temp-heading" class="card section">
+          <div class="card-head">
+            <div>
+              <h2 id="st-temp-heading">Temporary &amp; Log Files (Review Only)</h2>
+              <p id="st-temp-summary" class="section-sub">—</p>
+            </div>
+          </div>
+          <div class="table-wrap table-wrap-sm">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Relative Path</th>
+                  <th scope="col" class="num">Size</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="st-temp-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div id="panel-network" role="tabpanel" aria-labelledby="tab-network" class="panel-stack" hidden>
+      <div id="net-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">Network diagnostic error</strong>
+          <span id="net-error-msg"></span>
+        </div>
+      </div>
+
+      <div class="split-grid section">
+        <section aria-labelledby="net-ov-heading" class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="net-ov-heading">Network Overview</h2>
+              <p class="section-sub">Local interface details only — never sent externally.</p>
+            </div>
+            <div class="net-badges">
+              <span id="net-conn-badge" class="badge badge-neutral">Checking</span>
+              <span id="net-source" class="badge badge-neutral">—</span>
+            </div>
+          </div>
+          <dl id="net-overview-dl" class="detail-list">
+            <div class="detail-row"><dt>Status</dt><dd>Loading…</dd></div>
+          </dl>
+        </section>
+
+        <section aria-labelledby="net-wifi-heading" class="card">
+          <div class="card-head">
+            <div>
+              <h2 id="net-wifi-heading">Wi-Fi Signal</h2>
+              <p class="section-sub">Signal and link rate only (SSID and BSSID omitted).</p>
+            </div>
+            <span id="net-wifi-badge" class="badge badge-neutral">—</span>
+          </div>
+          <progress id="net-wifi-bar" class="meter net-wifi-meter" value="0" max="100" aria-label="Wi-Fi signal percentage"></progress>
+          <dl id="net-wifi-dl" class="detail-list">
+            <div class="detail-row"><dt>Signal Strength</dt><dd>Loading…</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <section aria-labelledby="net-diag-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="net-diag-heading">Connectivity, Latency &amp; DNS Check</h2>
+            <p class="section-sub">Read-only probes — no port scanning, packet capture, or DNS/firewall changes.</p>
+          </div>
+          <div class="toolbar">
+            <div class="field">
+              <label for="net-target">Ping target</label>
+              <input id="net-target" type="text" value="1.1.1.1" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="net-domain">DNS domain</label>
+              <input id="net-domain" type="text" value="example.com" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="net-count">Probes</label>
+              <select id="net-count">
+                <option value="2">2</option>
+                <option value="4" selected>4</option>
+                <option value="5">5</option>
+              </select>
+            </div>
+            <button id="net-run" type="button" class="btn btn-primary">Run diagnostics</button>
+          </div>
+        </div>
+        <div id="net-results" class="panel-stack" hidden>
+          <div class="net-status-strip">
+            <div class="stat-box"><span class="eyebrow">Local Network</span><span id="net-local-pill" class="badge badge-neutral">—</span></div>
+            <div class="stat-box"><span class="eyebrow">Internet</span><span id="net-internet-pill" class="badge badge-neutral">—</span></div>
+            <div class="stat-box"><span class="eyebrow">DNS</span><span id="net-dns-pill" class="badge badge-neutral">—</span></div>
+          </div>
+          <p id="net-summary" class="net-summary"></p>
+
+          <div class="split-grid">
+            <div class="card card-inset">
+              <div class="card-head tight">
+                <h3>Latency &amp; Packet Loss</h3>
+                <span id="net-stability-badge" class="badge badge-neutral">—</span>
+              </div>
+              <p id="net-ping-target" class="meta-mono">—</p>
+              <div class="stats-grid net-latency-grid">
+                <div class="stat-box"><span class="eyebrow">Min</span><strong id="net-min-ms" class="stat-num">—</strong></div>
+                <div class="stat-box"><span class="eyebrow">Avg</span><strong id="net-avg-ms" class="stat-num">—</strong></div>
+                <div class="stat-box"><span class="eyebrow">Max</span><strong id="net-max-ms" class="stat-num">—</strong></div>
+                <div class="stat-box"><span class="eyebrow">Packet Loss</span><strong id="net-loss-pct" class="stat-num">—</strong></div>
+              </div>
+              <p id="net-gw-note" class="footnote">—</p>
+            </div>
+
+            <div class="card card-inset">
+              <div class="card-head tight">
+                <h3>DNS Comparison</h3>
+              </div>
+              <p id="net-dns-explain" class="section-sub net-dns-explain">—</p>
+              <div class="table-wrap table-wrap-auto">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Resolver</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" class="num">Time</th>
+                      <th scope="col">Addresses / Error</th>
+                    </tr>
+                  </thead>
+                  <tbody id="net-dns-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="net-hist-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="net-hist-heading">Network Latency History (SQLite)</h2>
+            <p class="section-sub">Stored locally in SysPilot's SQLite database (max 1 write per 10s, 24h retention).</p>
+          </div>
+          <div class="toolbar">
+            <button id="net-clear" type="button" class="btn btn-secondary">Clear history</button>
+            <span id="net-clear-confirm" class="confirm-inline" hidden>
+              <span class="meta-mono">Delete saved samples?</span>
+              <button id="net-clear-yes" type="button" class="btn btn-danger btn-sm">Confirm</button>
+              <button id="net-clear-cancel" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="trend-card">
+          <svg id="net-chart" class="trend-svg" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Historical average latency and packet loss chart">
+            <line class="spark-grid" x1="0" y1="30" x2="560" y2="30"></line>
+            <line class="spark-grid" x1="0" y1="60" x2="560" y2="60"></line>
+            <line class="spark-grid" x1="0" y1="90" x2="560" y2="90"></line>
+            <polyline id="net-lat-line" class="trend-line trend-cpu" points=""></polyline>
+            <polyline id="net-loss-line" class="trend-line trend-loss" points=""></polyline>
+          </svg>
+          <div class="trend-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-cpu" aria-hidden="true"></span>Avg Latency (ms)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-loss" aria-hidden="true"></span>Packet Loss (%)</span>
+            <span id="net-hist-scale" class="meta-mono">—</span>
+            <span id="net-hist-count" class="meta-mono">0 samples</span>
+          </div>
+        </div>
+
+        <div class="table-wrap table-wrap-sm net-hist-table">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Time</th>
+                <th scope="col">Target</th>
+                <th scope="col" class="num">Avg Latency</th>
+                <th scope="col" class="num">Loss</th>
+                <th scope="col">Stability</th>
+              </tr>
+            </thead>
+            <tbody id="net-hist-tbody">
+              <tr><td colspan="5" class="empty-cell">No network samples stored yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div id="panel-health" role="tabpanel" aria-labelledby="tab-health" class="panel-stack" hidden>
+      <div id="sh-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">System health error</strong>
+          <span id="sh-error-msg"></span>
+        </div>
+      </div>
+
+      <section aria-labelledby="sh-sum-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="sh-sum-heading">System Health Summary</h2>
+            <p id="sh-overall-note" class="section-sub">Aggregating read-only Phase 1–4 diagnostics…</p>
+          </div>
+          <div class="toolbar">
+            <span id="sh-overall-badge" class="badge badge-neutral">Loading</span>
+            <button id="sh-refresh" type="button" class="btn btn-primary">Refresh</button>
+          </div>
+        </div>
+        <div id="sh-dimensions" class="sh-dim-grid"></div>
+      </section>
+
+      <section aria-labelledby="sh-boot-heading" class="card section">
+        <div class="card-head">
+          <div>
+            <h2 id="sh-boot-heading">Boot &amp; Startup Health</h2>
+            <p id="sh-boot-note" class="section-sub">Reading boot timestamps…</p>
+          </div>
+          <span id="sh-boot-source" class="badge badge-neutral">—</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="eyebrow">Last Boot</span><strong id="sh-boot-time" class="stat-num sh-stat-text">—</strong></div>
+          <div class="stat-box"><span class="eyebrow">Uptime</span><strong id="sh-uptime" class="stat-num">—</strong></div>
+          <div class="stat-box"><span class="eyebrow">Boot Duration</span><strong id="sh-boot-dur" class="stat-num">—</strong></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="sh-startup-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="sh-startup-heading">Startup Intelligence</h2>
+            <p id="sh-startup-rules" class="section-sub">Read-only registry and Startup folder inspection.</p>
+          </div>
+          <div class="toolbar">
+            <span id="sh-startup-source" class="badge badge-neutral">—</span>
+            <div class="field">
+              <label for="sh-startup-filter">Filter</label>
+              <input id="sh-startup-filter" type="search" placeholder="Name, source, or file" autocomplete="off">
+            </div>
+          </div>
+        </div>
+        <div class="stats-grid sh-counts">
+          <div class="stat-box"><span class="eyebrow">Total</span><strong id="sh-startup-total" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Enabled (verified)</span><strong id="sh-startup-enabled" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Disabled (verified)</span><strong id="sh-startup-disabled" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Flagged for Review</span><strong id="sh-startup-flagged" class="stat-num">0</strong></div>
+        </div>
+        <div class="table-wrap table-wrap-sm">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Application</th>
+                <th scope="col">Source</th>
+                <th scope="col">Status (Verified)</th>
+                <th scope="col">Executable &amp; Location</th>
+                <th scope="col">Impact (Est.)</th>
+                <th scope="col">Review Notes</th>
+              </tr>
+            </thead>
+            <tbody id="sh-startup-tbody">
+              <tr><td colspan="6" class="empty-cell">Open this tab to inspect startup entries.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">
+          Command-line arguments, credentials, tokens, and full user paths are omitted. SysPilot never disables or removes startup entries.
+        </p>
+      </section>
+
+      <section aria-labelledby="sh-svc-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="sh-svc-heading">Windows Services Intelligence</h2>
+            <p id="sh-svc-summary" class="section-sub">Read-only overview — never starts, stops, or modifies services.</p>
+          </div>
+          <div class="toolbar">
+            <div class="field">
+              <label for="sh-svc-filter">Filter</label>
+              <input id="sh-svc-filter" type="search" placeholder="Name or description" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="sh-svc-status">Status</label>
+              <select id="sh-svc-status">
+                <option value="all">All</option>
+                <option value="attention">Attention (Auto-Stopped)</option>
+                <option value="running">Running</option>
+                <option value="stopped">Stopped</option>
+                <option value="disabled">Disabled</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="stats-grid sh-counts">
+          <div class="stat-box"><span class="eyebrow">Running</span><strong id="sh-svc-running" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Stopped</span><strong id="sh-svc-stopped" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Disabled</span><strong id="sh-svc-disabled" class="stat-num">0</strong></div>
+          <div class="stat-box"><span class="eyebrow">Auto-Stopped</span><strong id="sh-svc-auto" class="stat-num">0</strong></div>
+        </div>
+        <div class="table-wrap table-wrap-sm">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Service</th>
+                <th scope="col">Status</th>
+                <th scope="col">Startup Type</th>
+                <th scope="col">Description &amp; Notes</th>
+              </tr>
+            </thead>
+            <tbody id="sh-svc-tbody">
+              <tr><td colspan="4" class="empty-cell">Open this tab to inspect Windows services.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">
+          Executable paths and service account names are omitted. Many automatic Windows services use delayed or trigger-start modes and may safely remain stopped when idle.
+        </p>
+      </section>
+    </div>
+
+    <div id="panel-performance" role="tabpanel" aria-labelledby="tab-performance" class="panel-stack" hidden>
+      <div id="pf-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">Performance intelligence error</strong>
+          <span id="pf-error-msg"></span>
+        </div>
+      </div>
+
+      <section aria-labelledby="pf-live-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="pf-live-heading">Live Performance Telemetry</h2>
+            <p class="section-sub">Read-only, single-pass sampling (5s interval while tab is active &amp; visible).</p>
+          </div>
+          <div class="toolbar">
+            <span id="pf-updated" class="meta-mono">Waiting…</span>
+            <button id="pf-refresh" type="button" class="btn btn-primary">Refresh</button>
+          </div>
+        </div>
+
+        <div class="pf-kpi-grid">
+          <article class="card card-inset">
+            <div class="card-head tight">
+              <span class="eyebrow">CPU (Live)</span>
+              <span id="pf-cpu-badge" class="badge badge-neutral">Loading</span>
+            </div>
+            <p id="pf-cpu-val" class="hero-number">—</p>
+            <progress id="pf-cpu-bar" class="meter" value="0" max="100" aria-label="Performance CPU usage"></progress>
+            <p id="pf-cpu-meta" class="meta-mono">—</p>
+            <p class="meta-mono">Temp: <strong id="pf-temp-val">Unavailable</strong></p>
+            <p id="pf-temp-note" class="footnote pf-tight-note">—</p>
+          </article>
+
+          <article class="card card-inset">
+            <div class="card-head tight">
+              <span class="eyebrow">Memory (Live)</span>
+              <span id="pf-mem-badge" class="badge badge-neutral">Loading</span>
+            </div>
+            <p id="pf-mem-val" class="hero-number">—</p>
+            <progress id="pf-mem-bar" class="meter" value="0" max="100" aria-label="Performance memory usage"></progress>
+            <p id="pf-mem-meta" class="meta-mono">—</p>
+            <p id="pf-mem-avail" class="meta-mono">—</p>
+          </article>
+
+          <article class="card card-inset">
+            <div class="card-head tight">
+              <span class="eyebrow">Disk I/O (Performance)</span>
+              <span id="pf-disk-badge" class="badge badge-neutral">Baseline</span>
+            </div>
+            <div class="stats-grid pf-io-grid">
+              <div class="stat-box"><span class="eyebrow">Read</span><strong id="pf-disk-read" class="stat-num">—</strong></div>
+              <div class="stat-box"><span class="eyebrow">Write</span><strong id="pf-disk-write" class="stat-num">—</strong></div>
+            </div>
+            <p id="pf-disk-iops" class="meta-mono">—</p>
+            <p id="pf-disk-note" class="footnote pf-tight-note">—</p>
+            <div id="pf-capacity-strip" class="pf-pill-row"></div>
+          </article>
+        </div>
+
+        <div class="pf-cores-wrap">
+          <p class="eyebrow pf-sub-label">Per-Core CPU Utilization (Live)</p>
+          <div id="pf-cores-grid" class="cores-grid"></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="pf-recs-heading" class="card section">
+        <div class="card-head">
+          <div>
+            <h2 id="pf-recs-heading">Performance Recommendations</h2>
+            <p class="section-sub">Generated strictly from live observed measurements. No automatic Windows changes are made.</p>
+          </div>
+        </div>
+        <div id="pf-recs" class="flagged-list">
+          <p class="section-sub">Analyzing live measurements…</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="pf-proc-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="pf-proc-heading">Top Resource-Consuming Processes</h2>
+            <p id="pf-proc-mode-note" class="section-sub">Loading process stats…</p>
+          </div>
+          <div class="toolbar">
+            <div class="field">
+              <label for="pf-proc-view">View</label>
+              <select id="pf-proc-view">
+                <option value="cpu">Top 10 CPU</option>
+                <option value="memory">Top 10 Memory</option>
+                <option value="disk">Top 10 Disk I/O</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="pf-heavy-row">
+          <span class="eyebrow">Consistently heavy (Estimate · 3+ samples):</span>
+          <div id="pf-heavy-list" class="pf-pill-row">
+            <span class="meta-mono">Collecting samples…</span>
+          </div>
+        </div>
+        <div class="table-wrap table-wrap-auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col" class="num">PID</th>
+                <th scope="col">Process</th>
+                <th scope="col" class="num">CPU %</th>
+                <th scope="col" class="num">RAM (MB / %)</th>
+                <th scope="col" class="num">Disk I/O</th>
+              </tr>
+            </thead>
+            <tbody id="pf-proc-tbody">
+              <tr><td colspan="5" class="empty-cell">Open this tab to load process statistics.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="footnote">
+          Command lines, environment variables, credentials, and usernames are omitted. System Idle Process (PID 0) is excluded.
+        </p>
+      </section>
+
+      <section aria-labelledby="pf-hist-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="pf-hist-heading">Performance History (SQLite · Historical Data)</h2>
+            <p id="pf-hist-note" class="section-sub">Rate-limited to 1 write per 10s, 24h retention, max 5,000 samples.</p>
+          </div>
+          <div class="toolbar">
+            <button id="pf-clear" type="button" class="btn btn-secondary">Clear history</button>
+            <span id="pf-clear-confirm" class="confirm-inline" hidden>
+              <span class="meta-mono">Delete saved samples?</span>
+              <button id="pf-clear-yes" type="button" class="btn btn-danger btn-sm">Confirm</button>
+              <button id="pf-clear-cancel" type="button" class="btn btn-secondary btn-sm">Cancel</button>
+            </span>
+          </div>
+        </div>
+        <div class="trend-card">
+          <svg id="pf-hist-chart" class="trend-svg" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Historical CPU and memory utilization chart">
+            <line class="spark-grid" x1="0" y1="30" x2="560" y2="30"></line>
+            <line class="spark-grid" x1="0" y1="60" x2="560" y2="60"></line>
+            <line class="spark-grid" x1="0" y1="90" x2="560" y2="90"></line>
+            <polyline id="pf-hist-cpu" class="trend-line trend-cpu" points=""></polyline>
+            <polyline id="pf-hist-mem" class="trend-line trend-mem" points=""></polyline>
+          </svg>
+          <div class="trend-legend">
+            <span class="legend-item"><span class="legend-swatch swatch-cpu" aria-hidden="true"></span>CPU %</span>
+            <span class="legend-item"><span class="legend-swatch swatch-mem" aria-hidden="true"></span>RAM %</span>
+            <span class="meta-mono">Scale: 0–100%</span>
+            <span id="pf-hist-count" class="meta-mono">0 samples</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="panel-assistant" role="tabpanel" aria-labelledby="tab-assistant" class="panel-stack" hidden>
+      <div id="ai-error" class="alert-banner" role="alert" hidden>
+        <div class="alert-copy">
+          <strong class="alert-title">Assistant error</strong>
+          <span id="ai-error-msg"></span>
+        </div>
+      </div>
+
+      <section aria-labelledby="ai-heading" class="card section">
+        <div class="card-head wrap">
+          <div>
+            <h2 id="ai-heading">AI PC Assistant</h2>
+            <p class="section-sub">Local deterministic diagnostic engine using real SysPilot readings. No cloud API calls or external AI models.</p>
+          </div>
+          <div class="toolbar">
+            <span class="badge badge-ok">Local engine · Offline</span>
+            <a class="btn btn-secondary btn-link" href="/api/reports/health?format=md" download="syspilot-health-report.md">Report (MD)</a>
+            <a class="btn btn-secondary btn-link" href="/api/reports/health?format=json" download="syspilot-health-report.json">Report (JSON)</a>
+          </div>
+        </div>
+
+        <div class="storage-controls">
+          <div>
+            <span class="eyebrow">Suggested diagnostic questions</span>
+            <div id="ai-suggestions" class="preset-row">
+              <span class="section-sub">Loading suggestions…</span>
+            </div>
+          </div>
+
+          <form id="ai-form" class="storage-path-row">
+            <div class="field field-grow">
+              <label for="ai-question">Ask about your PC</label>
+              <input id="ai-question" type="text" maxlength="400" placeholder="e.g. Why is my laptop slow?" autocomplete="off">
+            </div>
+            <button id="ai-submit" type="submit" class="btn btn-primary">Diagnose</button>
+            <button id="ai-refresh" type="button" class="btn btn-secondary" disabled>Refresh diagnosis</button>
+          </form>
+        </div>
+      </section>
+
+      <section aria-labelledby="ai-feed-heading" class="section panel-stack">
+        <div class="ai-feed-head">
+          <h2 id="ai-feed-heading">Session Diagnostic Results</h2>
+          <button id="ai-clear-session" type="button" class="btn btn-secondary btn-sm" hidden>Clear session</button>
+        </div>
+        <div id="ai-feed" class="panel-stack">
+          <p class="section-sub">Choose a suggested question or type your own above to run a local diagnostic analysis.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/app.js" defer></script>
+  <script src="/static/processes.js" defer></script>
+  <script src="/static/storage.js" defer></script>
+  <script src="/static/network.js" defer></script>
+  <script src="/static/health.js" defer></script>
+  <script src="/static/performance.js" defer></script>
+  <script src="/static/assistant.js" defer></script>
+</body>
+</html>

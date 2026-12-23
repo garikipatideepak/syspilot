@@ -1,0 +1,41 @@
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite databases & monitoring history
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local backups & editor/OS files
+.phase*_backup/
+*.bak
+*.old
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Environment variables, secrets & local config
+.env
+.env.*
+!.env.example
+*.local.*
+*.pem
+*.key
+
+# Logs, temporary files & local screenshots
+*.log
+*.tmp
+*.temp
+browser_evidence/
+screenshots/
